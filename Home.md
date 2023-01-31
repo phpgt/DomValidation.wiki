@@ -31,5 +31,9 @@ An example of what this looks like in your HTML views:
 </form>
 ```
 
+*****
+
+To get started, learn how to run [[default validation rules]].
+
 [dom]: https://www.php.gt/dom
 [domvalidation]: https://www.php.gt/domvalidation
