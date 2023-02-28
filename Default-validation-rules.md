@@ -105,5 +105,9 @@ Example:
 </form>
 ```
 
+***
+
+Learn how to start using the library by [[enforcing validation on user input]].
+
 [HTML Standard]: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constraints
 [ISO8601]: https://www.iso.org/iso-8601-date-and-time-format.html
