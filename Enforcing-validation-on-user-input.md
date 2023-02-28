@@ -39,3 +39,4 @@ function do_submit(HTMLDocument $document, Validator $validator, Input $input):v
 
 // Finally, if the input contains no validation errors, continue as usual.
 }
+```
