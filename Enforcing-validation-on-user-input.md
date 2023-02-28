@@ -1,8 +1,42 @@
-Adding attributes like `required` to HTML inputs automatically enables client-side validation in the browser, but to enforce validation on the server, this library has to be triggered in your PHP code.
+Adding attributes like `required`, `min` or `type=email` to HTML inputs automatically enables client-side validation in the browser, but to enforce validation on the server, this library has to be triggered in your PHP code, so any validation errors can be added to the invalid form elements.
+
+There's no set way to add a validation error message to your HTML, so this library provides a mechanism to apply your own validation logic in a generic way to all form submissions.
 
 With an `HTMLDocument` representing the current page (where the form is), and a reference to the `<form>` element you wish to validate, call the `validate()` function of a `Validator` object, passing in the reference to the Form and the submitted user input to check against.
 
 The `validate()` function will throw a `ValidationException` if there are any errors with the form's validation. You can `catch` this exception and output appropriate error messages on the invalid fields.
+
+Catching the `ValidationException`
+----------------------------------
+
+If any of the submitted user input is invalid according to the provided `<form>`, a `ValidationException` will be thrown. However, the exception only means that there is invalid data - the `Validator` object will give you a list of all the fields that are invalid, with the appropriate error messages for each field.
+
+The general approach to handling invalid fields is to loop over the array of errors within the `catch` block. The `Validator::getErrorList()` function returns an associative array of all errors, where the key of the array is the `name` of the form input, and the value of the array is the error message string.
+
+```php
+// First, obtain a reference to the form we wish to validate.
+$form = $document->querySelector("#example-form");
+
+try {
+// Then "try" to validate the form with the submitted user input:
+	$validator->validate($form, $input);
+}
+catch(ValidationException) {
+// If there are any validation errors, we can iterate over them to display
+// to the page, and return early as to not action the user input.
+	foreach($validator->getLastErrorList() as $name => $message) {
+// Here we can add an attribute to the parent of the input, for displaying
+// the error message using CSS, for example.
+		$errorElement = $form->querySelector("[name=$name]");
+		$errorElement->parentNode->dataset->validationError = $message;
+	}
+        
+// Return early so user input isn't used when there are validation errors. 
+	return;
+}
+
+// Finally, if the input contains no validation errors, continue as usual.
+```
 
 WebEngine example
 -----------------
