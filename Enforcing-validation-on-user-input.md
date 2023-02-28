@@ -43,7 +43,7 @@ The Document and Form objects
 
 In the above example, `$document` is assumed to be constructed as a `Gt\Dom\HTMLDocument` from [PHP.Gt/Dom][dom]. In [WebEngine][webengine] applications, this is provided automatically. An example for both WebEngine and plain PHP are available below.
 
-The `$form` variable is a `Gt\Dom\Element` with an `elementType` of [`HTMLFormElement`].
+The `$form` variable is a `Gt\Dom\Element` with an `elementType` of [`HTMLFormElement`][mdn-htmlformelement].
 
 WebEngine example
 -----------------
@@ -84,4 +84,4 @@ function do_submit(HTMLDocument $document, Validator $validator, Input $input):v
 
 [dom]: https://www.php.gt/dom
 [webengine]: https://www.php.gt/webengine
-[HTMLFormElement]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement
+[mdn-htmlformelement]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement
