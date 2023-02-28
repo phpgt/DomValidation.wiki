@@ -52,9 +52,7 @@ The `min` attribute defines the minimum that is acceptable and valid for the inp
 
 Different input types have different minimum/maximum syntaxes.
 
-Example ([from MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/min)):
-
-
+Examples ([from MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/min)):
 
 Input type | Syntax | Example
 -- | -- | --
@@ -68,6 +66,25 @@ range | (number) | `<input type="range" min="60" step="5" max="100" />`
 
 ## Preset patterns of text
 
++ `type` attribute
+
+The valid values an `<input />` can submit with varies considerably depending on the value of its `type` attribute. The following is a list of all types specified by the HTML Standard:
+
++ `color` - a hexadecimal colour value, e.g. `#26a5e3`
++ `date` - a string representing the date entered in the input. The date is formatted according to [ISO8601], e.g. `1955-06-08`
++ `datetime-local` - a date string and a time string concatenated together with either the letter "T" or a space character separating them. No information about the time zone is included in the string; the date and time is presumed to be in the user's local time zone, e.g. `1993-04-30 17:55:00` or `1993-04-30T17:55:00`
++ `email` - a string which is automatically validated as conforming to email syntax, e.g. `username@domain.tld`
++ `month` - a string representing the value of the month and year entered into the input, in the form YYYY-MM (four or more digit year, then a hyphen ("-"), followed by the two-digit month), e.g. `1970-01`
++ `number` - a number representing the value of the number entered into the input, in accordance to the other attributes of the input, such as min, max, step, etc. e.g. `105`, `3.14159` or `-459.67`
++ `range` - this is validated in the same was as `number`
++ `tel` - a string that represents a phone number, e.g. `123-456-7890`
++ `time` - a string containing the value of the time entered into the input, e.g. `12:50`
++ `url` - a string which is automatically validated as conforming to URL syntax, e.g. `https://www.php.gt/DomValidation`
++ `week` - a string representing a year plus the [ISO8601] week number, e.g. `1948-W53`
+
+Custom patterns can be entered using the `pattern` type as explained in the next section. Any other type is validated as `text`.
+
 ## Custom regular expression patterns
 
 [HTML Standard]: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constraints
+[ISO8601]: https://www.iso.org/iso-8601-date-and-time-format.html
