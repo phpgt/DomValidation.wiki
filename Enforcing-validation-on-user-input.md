@@ -48,7 +48,7 @@ The first parameter of the `validate` function is the `$form` element. It must b
 The user input
 --------------
 
-The second parameter of the `validate` function is the user's input. This can be the value of `$_POST`, but most frameworks provide an object oriented alternative to the `$_POST` superglobal. Any form of `iterator<string, string>`, or an associative array, can be used to pass in the user input to the validate function, as long as the key corresponds to the `name` of the input field, and the value corresponds to the `value` of the input field.
+The second parameter of the `validate` function is the user's input. This can be the value of `$_POST`, but most frameworks provide an object oriented alternative to the `$_POST` superglobal. Any form of `iterable<string, string>`, or an associative array, can be used to pass in the user input to the validate function, as long as the key corresponds to the `name` of the input field, and the value corresponds to the `value` of the input field.
 
 WebEngine example
 -----------------
