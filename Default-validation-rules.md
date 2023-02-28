@@ -86,5 +86,24 @@ Custom patterns can be entered using the `pattern` type as explained in the next
 
 ## Custom regular expression patterns
 
+The `pattern` attribute is an attribute of the `text`, `tel`, `email`, `url`, `password`, and `search` input types.
+
+The attribute, when specified, is a regular expression which the input's value must match in order for the value to pass constraint validation. The "u" flag is specified when compiling the regular expression, so that the pattern is treated as a sequence of Unicode code points, instead of as ASCII. No forward slashes should be specified around the pattern text.
+
+Example:
+
+```html
+<form>
+	<label>
+		<span>Username: (3-16 characters)</span>
+		<input name="username" type="text" pattern="\w{3,16}" required />
+	</label>
+	<label>
+		<span>PIN: (4 digits)</span>
+		<input name="pin" type="password" pattern="\d{4,4}" required />
+	</label>
+</form>
+```
+
 [HTML Standard]: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constraints
 [ISO8601]: https://www.iso.org/iso-8601-date-and-time-format.html
