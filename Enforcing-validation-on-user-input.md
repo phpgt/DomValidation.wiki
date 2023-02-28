@@ -38,6 +38,11 @@ catch(ValidationException) {
 // Finally, if the input contains no validation errors, continue as usual.
 ```
 
+The Document object
+-------------------
+
+In the above example, `$document` is assumed to be constructed as a `Gt\Dom\HTMLDocument` from [PHP.Gt/Dom][dom].
+
 WebEngine example
 -----------------
 
@@ -74,3 +79,5 @@ function do_submit(HTMLDocument $document, Validator $validator, Input $input):v
 // Finally, if the input contains no validation errors, continue as usual.
 }
 ```
+
+[dom]: https://www.php.gt/dom
