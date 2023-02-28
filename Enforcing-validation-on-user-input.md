@@ -41,14 +41,19 @@ catch(ValidationException) {
 The Document and Form objects
 -----------------------------
 
-In the above example, `$document` is assumed to be constructed as a `Gt\Dom\HTMLDocument` from [PHP.Gt/Dom][dom]. In [WebEngine][webengine] applications, this is provided automatically. An example for both WebEngine and plain PHP are available below.
+In the above example, `$document` is assumed to be constructed as a `Gt\Dom\HTMLDocument` from [PHP.Gt/Dom][dom]. In [WebEngine] applications, this is provided automatically. An example for both WebEngine and plain PHP are available below.
 
-The `$form` variable is a `Gt\Dom\Element` with an `elementType` of [`HTMLFormElement`][mdn-htmlformelement].
+The first parameter of the `validate` function is the `$form` element. It must be a `Gt\Dom\Element` with an `elementType` of [`HTMLFormElement`][mdn-htmlformelement], representing the `<form>` in the Document that you wish to validate. 
+
+The user input
+--------------
+
+The second parameter of the `validate` function is the user's input. This can be the value of `$_POST`, but most frameworks provide an object oriented alternative to the `$_POST` superglobal. Any form of `iterator<string, string>`, or an associative array, can be used to pass in the user input to the validate function, as long as the key corresponds to the `name` of the input field, and the value corresponds to the `value` of the input field.
 
 WebEngine example
 -----------------
 
-In PHP.Gt/WebEngine applications, the `HTMLDocument`, `Validator` and `Input` are all available via dependency injection, using the `do` function's parameters.
+In [[WebEngine]] applications, the `HTMLDocument`, `Validator` and `Input` are all available via dependency injection, using the `do` function's parameters.
 
 ```php
 use Gt\Dom\HTMLDocument;
@@ -83,5 +88,5 @@ function do_submit(HTMLDocument $document, Validator $validator, Input $input):v
 ```
 
 [dom]: https://www.php.gt/dom
-[webengine]: https://www.php.gt/webengine
+[WebEngine]: https://www.php.gt/webengine
 [mdn-htmlformelement]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement
