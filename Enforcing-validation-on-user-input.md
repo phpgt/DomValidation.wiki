@@ -2,6 +2,9 @@ Adding attributes like `required`, `min` or `type=email` to HTML inputs automati
 
 There's no set method for adding validation error messages to your HTML, so this library provides a mechanism to apply your own validation logic in a generic way to all form submissions.
 
+Calling the `validate()` function
+---------------------------------
+
 With an `HTMLDocument` representing the current page (where the form is), and a reference to the `<form>` element you wish to validate, call the `validate()` function of a `Validator` object, passing in the reference to the Form and the submitted user input to check against.
 
 The `validate()` function will throw a `ValidationException` if there are any errors with the form's validation. You can `catch` this exception and output appropriate error messages on the invalid fields.
@@ -14,28 +17,30 @@ If any of the submitted user input is invalid according to the provided `<form>`
 The general approach to handling invalid fields is to loop over the array of errors within the `catch` block. The `Validator::getErrorList()` function returns an associative array of all errors, where the key of the array is the `name` of the form input, and the value of the array is the error message string.
 
 ```php
+function example(HTMLDocument $document, Input $input):void {
 // First, obtain a reference to the form we wish to validate.
-$form = $document->querySelector("#example-form");
+	$form = $document->querySelector("#example-form");
 
-try {
+	try {
 // Then "try" to validate the form with the submitted user input:
-	$validator->validate($form, $input);
-}
-catch(ValidationException) {
+		$validator->validate($form, $input);
+	}
+	catch(ValidationException) {
 // If there are any validation errors, we can iterate over them to display
 // to the page, and return early as to not action the user input.
-	foreach($validator->getLastErrorList() as $name => $message) {
+		foreach($validator->getLastErrorList() as $name => $message) {
 // Here we can add an attribute to the parent of the input, for displaying
 // the error message using CSS, for example.
-		$errorElement = $form->querySelector("[name=$name]");
-		$errorElement->parentNode->dataset->validationError = $message;
-	}
+			$errorElement = $form->querySelector("[name=$name]");
+			$errorElement->parentNode->dataset->validationError = $message;
+		}
         
-// Return early so user input isn't used when there are validation errors. 
-	return;
-}
+	// Return early so user input isn't used when there are validation errors. 
+		return;
+	}
 
-// Finally, if the input contains no validation errors, continue as usual.
+	// Finally, if the input contains no validation errors, continue as usual.
+}
 ```
 
 The Document and Form objects
