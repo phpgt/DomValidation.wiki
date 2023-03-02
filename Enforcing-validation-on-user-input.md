@@ -1,6 +1,6 @@
 Adding attributes like `required`, `min` or `type=email` to HTML inputs automatically enables client-side validation in the browser, but to enforce validation on the server, this library has to be triggered in your PHP code, so any validation errors can be handled, and appropriate error messages can be added to the invalid form elements.
 
-There's no set way to add a validation error message to your HTML, so this library provides a mechanism to apply your own validation logic in a generic way to all form submissions.
+There's no set method for adding validation error messages to your HTML, so this library provides a mechanism to apply your own validation logic in a generic way to all form submissions.
 
 With an `HTMLDocument` representing the current page (where the form is), and a reference to the `<form>` element you wish to validate, call the `validate()` function of a `Validator` object, passing in the reference to the Form and the submitted user input to check against.
 
