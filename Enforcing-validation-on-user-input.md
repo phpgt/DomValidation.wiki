@@ -53,7 +53,7 @@ The second parameter of the `validate` function is the user's input. This can be
 WebEngine example
 -----------------
 
-In [[WebEngine]] applications, the `HTMLDocument`, `Validator` and `Input` are all available via dependency injection, using the `do` function's parameters.
+In [WebEngine] applications, the `HTMLDocument`, `Validator` and `Input` are all available via dependency injection, using the `do` function's parameters.
 
 ```php
 use Gt\Dom\HTMLDocument;
