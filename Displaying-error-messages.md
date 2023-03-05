@@ -44,9 +44,13 @@ label[data-invalid-message]::before {
 There are many ways the error message can be output to the page. Another method would be to create a new element and append it to the document in an appropriate location:
 
 ```php
+// Create a new <span> element, add "error" to the class attribute, and set the
+// text content to the value of the matching error message:
 $errorMessageElement = $document->createElement("span");
 $errorMessageElement->classList->add("error");
 $errorMessageElement->textContent = $errorMessage;
-// Append the newly created error message span before the input element.
+// Then insert the newly created error message span before the input element.
 $element->before($errorMessageElement);
 ```
+
+The procedure of adding the error message to the page is completely up to you, as every application is different and forms take many different shapes.
