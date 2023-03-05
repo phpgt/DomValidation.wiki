@@ -214,6 +214,10 @@ function do_submit(HTMLDocument $document, Validator $validator, Input $input):v
 }
 ```
 
+*****
+
+Next, learn about [[extending custom rules]].
+
 [dom]: https://www.php.gt/dom
 [WebEngine]: https://www.php.gt/webengine
 [mdn-htmlformelement]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement
