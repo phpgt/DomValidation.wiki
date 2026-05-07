@@ -1,59 +1,128 @@
-The validation rules that are part of the HTML standard cover the common use cases for most web applications, but are limited in two ways:
+The built-in rules cover common HTML constraints, but real applications usually need a few rules that are specific to their own data and workflows.
 
-1. Complexity of rules is limited by default
+Typical examples include:
 
-This is due to the default rules being generic in approach. The default rules must be applicable to all web applications, so can't ever be too specific.
+- a password must not contain the username
+- a username must not already exist
+- one date must be later than another
+- an invite code must match a value stored elsewhere
 
-2. Rules are not aware of anything other than one input's value
+These are all beyond what a generic HTML attribute can express, which is why DomValidation lets us add our own rule objects.
 
-If the validity of an input depends on the value of another input, or an external data source, we will have to implement our own rules - for example, making it invalid to use a password that contains your username, or making it invalid to pick a username that's already used by another user.
+## The `Rule` and `ValidationRules` classes
 
-The `ValidationRules` class
----------------------------
+Custom validation uses two related types:
 
-To define your own rules, create an instance of a class that extends `ValidationRules`. This class can be provided individual `Rule` objects, or it can extend the `DefaultValidationRules` to add to the rules defined in the HTML standard.
+- `Rule`: a single validation rule
+- `ValidationRules`: a collection of rules used by the validator
 
-The `ValidationRules` object is passed into the `Validator` class's constructor.
+Most projects will start from `DefaultValidationRules` so that the standard HTML rules still apply.
 
-### Example: default rules with one additional rule - the password is invalid if it contains the username
+## A small custom rule
 
-Define the `Rule`:
+This example makes a password invalid if it contains the submitted username.
 
 ```php
+use GT\Dom\Element;
+use GT\DomValidation\Rule\Rule;
+
 class UsernameNotWithinPassword extends Rule {
-	public function isValid(Element $element, string $value, array $inputKvp):bool {
+	public function isValid(
+		Element $element,
+		string|array $value,
+		array $inputKvp,
+	):bool {
 		if($element->type !== "password") {
 			return true;
 		}
 
-		return !str_contains($value, $inputKvp["username"]);
+		if(!is_string($value)) {
+			return true;
+		}
+
+		return !str_contains($value, $inputKvp["username"] ?? "");
 	}
 
 	public function getHint(Element $element, string $value):string {
 		return "The password must not contain the username";
 	}
-};
+}
 ```
 
-Adding the custom Rule to the `ValidationRules`:
+There are three things to notice here:
+
+1. The rule receives the current element.
+2. It also receives the current field value.
+3. It receives the whole submitted input array, which makes cross-field checks possible.
+
+## Adding the custom rule to the defaults
 
 ```php
+use GT\DomValidation\DefaultValidationRules;
+
 $rules = new DefaultValidationRules();
-$rules->addRule($usernameNotWithinPasswordRule);
+$rules->addRule(new UsernameNotWithinPassword());
 ```
 
-Performing the input validation:
+Then pass that rule collection to the validator:
 
 ```php
+use GT\DomValidation\Validator;
+
+$validator = new Validator($rules);
+```
+
+## Full example
+
+```php
+use GT\Dom\HTMLDocument;
+use GT\DomValidation\DefaultValidationRules;
+use GT\DomValidation\ValidationException;
+use GT\DomValidation\Validator;
+
+$document = new HTMLDocument($html);
+$form = $document->forms[0];
+
+$rules = new DefaultValidationRules();
+$rules->addRule(new UsernameNotWithinPassword());
+
 $validator = new Validator($rules);
 
 try {
 	$validator->validate($form, [
-		"username" => "g105b",
-		"password" => "g105b-password",
+		"username" => "cody",
+		"password" => "cody-password",
 	]);
 }
-catch(ValidationException $exception) {
-// Handle the excpetion by displaying the errors provided in $validator->getLastErrorList()
+catch(ValidationException) {
+	foreach($validator->getLastErrorList() as $name => $message) {
+		// Render the error message however the application prefers.
+	}
 }
 ```
+
+## When to override `getExceptionClass()`
+
+Every rule may optionally return a more specific exception class.
+
+If we do not override `getExceptionClass()`, the base `Rule` class returns `ValidityStateException`.
+
+That is usually enough if we only care about the error messages. Override it when we want to distinguish one category of validation problem from another at exception level.
+
+## A good rule-writing habit
+
+Try to keep each custom rule small and easy to name.
+
+This is better:
+
+- `UsernameNotWithinPassword`
+- `EndDateAfterStartDate`
+- `InviteCodeIsKnown`
+
+Than one large rule object that tries to validate half the form at once.
+
+Small rules are easier to test, easier to reuse, and easier to explain when someone reads the code later.
+
+---
+
+If you want to understand the exception types and grouped messages that come back from the validator, go to [[Understanding validation errors]].

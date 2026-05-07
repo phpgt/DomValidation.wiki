@@ -1,223 +1,175 @@
-Adding attributes like `required`, `min` or `type=email` to HTML inputs automatically enables client-side validation in the browser, but to enforce validation on the server, this library has to be triggered in your PHP code, so any validation errors can be handled, and appropriate error messages can be added to the invalid form elements.
+Client-side validation in the browser is useful, but it is not enough on its own. Requests can be replayed, forged, edited, or submitted from code that never touched the browser at all.
 
-There's no set method for adding validation error messages to your HTML, so this library provides a mechanism to apply your own validation logic in a generic way to all form submissions.
+DomValidation is the server-side step: we pass it the form element and the submitted data, and it checks the input against the rules declared in the HTML.
 
-Calling the `validate()` function
----------------------------------
+## The basic flow
 
-With an `HTMLDocument` representing the current page (where the form is), and a reference to the `<form>` element you wish to validate, call the `validate()` function of a `Validator` object, passing in the reference to the Form and the submitted user input to check against.
+1. Get a reference to the `<form>` element in a server-side `HTMLDocument`.
+2. Create a `Validator`.
+3. Call `validate($form, $input)`.
+4. Catch `ValidationException` if anything is invalid.
+5. Read the error messages from `getLastErrorList()`.
 
-The `validate()` function will throw a `ValidationException` if there are any errors with the form's validation. You can `catch` this exception and output appropriate error messages on the invalid fields.
-
-Catching the `ValidationException`
-----------------------------------
-
-If any of the submitted user input is invalid according to the provided `<form>`, a `ValidationException` will be thrown. However, the exception only means that there is invalid data - the `Validator` object will give you a list of all the fields that are invalid, with the appropriate error messages for each field.
-
-The general approach to handling invalid fields is to loop over the array of errors within the `catch` block. The `Validator::getErrorList()` function returns an associative array of all errors, where the key of the array is the `name` of the form input, and the value of the array is the error message string.
+## Minimal example
 
 ```php
-function example(HTMLDocument $document, Input $input):void {
-// First, obtain a reference to the form we wish to validate.
+use GT\Dom\HTMLDocument;
+use GT\DomValidation\ValidationException;
+use GT\DomValidation\Validator;
+
+// In this example, $input is a key-value-pair of values from the POST data.
+function handleSubmit(HTMLDocument $document, array $input):void {
 	$form = $document->querySelector("#example-form");
+	$validator = new Validator();
 
 	try {
-// Then "try" to validate the form with the submitted user input:
 		$validator->validate($form, $input);
 	}
 	catch(ValidationException) {
-// If there are any validation errors, we can iterate over them to display
-// to the page, and return early as to not action the user input.
 		foreach($validator->getLastErrorList() as $name => $message) {
-// Here we can add an attribute to the parent of the input, for displaying
-// the error message using CSS, for example.
-			$errorElement = $form->querySelector("[name=$name]");
-			$errorElement->parentNode->dataset->validationError = $message;
+			$field = $form->querySelector("[name='$name']");
+			$field?->parentElement?->dataset->validationError = $message;
 		}
-        
-	// Return early so user input isn't used when there are validation errors. 
+
 		return;
 	}
 
-	// Finally, if the input contains no validation errors, continue as usual.
+	// Carry on processing the valid input here.
 }
 ```
 
-The Document and Form objects
------------------------------
+## What `validate()` expects
 
-In the above example, `$document` is assumed to be constructed as a `Gt\Dom\HTMLDocument` from [PHP.Gt/Dom][dom]. In [WebEngine] applications, this is provided automatically. An example for both WebEngine and plain PHP are available below.
+The `Validator::validate()` method takes two arguments:
 
-The first parameter of the `validate` function is the `$form` element. It must be a `Gt\Dom\Element` with an `elementType` of [`HTMLFormElement`][mdn-htmlformelement], representing the `<form>` in the Document that you wish to validate. 
+### 1. The form element
 
-The user input
---------------
-
-The second parameter of the `validate` function is the user's input. This can be the value of `$_POST`, but most frameworks provide an object oriented alternative to the `$_POST` superglobal. Any form of `iterable<string, string>`, or an associative array, can be used to pass in the user input to the validate function, as long as the key corresponds to the `name` of the input field, and the value corresponds to the `value` of the input field.
-
-Plain PHP example
------------------
+The first argument must be the form element we want to validate against.
 
 ```php
-$html = <<<HTML
-<!doctype html>
-<style>
-[data-validation-error] {
-	border-left: 2px solid red;
-}
-[data-validation-error]::before {
-	content: attr(data-validation-error);
-	color: red;
-	font-weight: bold;
-}
-label {
-	display: block;
-	padding: 1rem;
-}
-label span {
-	display: block;
-}
-</style>
-<form method="post">
-	<label>
-		<span>Your name</span>
-		<input name="name" required />	
-	</label>
-	<label>
-		<span>Credit Card number</span>
-		<input name="credit-card" pattern="\d{16}" required />
-	</label>
-	<label>
-		<span>Expiry month</span>
-		<input name="expiry-month" type="number" min="1" max="12" required />	
-	</label>
-	<label>
-		<span>Expiry year</span>
-		<input name="expiry-year" type="number" min="18" max="26" required />
-	</label>
-	<label>
-		<span>amount</span>
-		<input name="amount" type="number" value="100.50" readonly required />
-	</label>
-	<button name="do" value="buy">Buy the thing!</button>
-</form>
-HTML;
+$form = $document->forms[0];
+```
 
-function example(HTMLDocument $document, array $input) {
+Use the actual form element, because the library reads the rule definitions from the current DOM:
+
+- attributes such as `required`, `pattern`, `type`, `min`, `max`, and `step`
+- `<option>` values in a `<select>`
+- available values in radio and checkbox groups
+
+### 2. The submitted input
+
+The second argument may be:
+
+- an associative array
+- any iterable object
+- an object with public properties
+- an object that provides an `asArray()` method
+
+That makes the validator easy to use with plain `$_POST`, with PHP.GT/Input, and with other request wrappers.
+
+There is more detail on accepted input shapes in [[Working with input data]].
+
+## What happens on failure
+
+If one or more fields are invalid, `validate()` throws a `ValidationException`.
+
+The exception message is intentionally broad:
+
+- `There is 1 invalid field`
+- `There are 2 invalid fields`
+
+The useful detail lives in the validator's `ErrorList`, which is available immediately afterwards through:
+
+```php
+$validator->getLastErrorList()
+```
+
+That object can be iterated like this:
+
+```php
+foreach($validator->getLastErrorList() as $name => $message) {
+	// ...
+}
+```
+
+The key is the form field's `name`. The value is the combined human-readable hint for that field.
+
+## Plain PHP example
+
+```php
+use GT\Dom\HTMLDocument;
+use GT\DomValidation\ValidationException;
+use GT\DomValidation\Validator;
+
+$document = new HTMLDocument(file_get_contents("payment-form.html"));
+
+if(($_POST["do"] ?? "") === "buy") {
+	$form = $document->querySelector("#payment-form");
 	$validator = new Validator();
-	$form = $document->forms[0];
 
 	try {
-		$validator->validate($form, $input);
+		$validator->validate($form, $_POST);
+		echo "Payment succeeded!";
+		exit;
 	}
-	catch(ValidationException $exception) {
-		foreach($validator->getErrorList() as $name => $message) {
-			$errorElement = $form->querySelector("[name=$name]");
-			$errorElement->parentNode->dataset->validationError = $message;
+	catch(ValidationException) {
+		foreach($validator->getLastErrorList() as $name => $message) {
+			$field = $form->querySelector("[name='$name']");
+			$field?->parentElement?->dataset->validationError = $message;
 		}
-		return;
 	}
-
-	echo "Payment succeeded!";
-	exit;
-}
-
-$document = new HTMLDocument($html);
-
-if(isset($_POST["do"]) && $_POST["do"] === "buy") {
-	example($document, $_POST);
 }
 
 echo $document;
 ```
 
-WebEngine example
------------------
+## WebEngine example
 
-In [WebEngine] applications, the `HTMLDocument`, `Validator` and `Input` are all available via dependency injection, using the `do` function's parameters.
-
-example.html:
-
-```html
-<!doctype html>
-<style>
-[data-validation-error] {
-	border-left: 2px solid red;
-}
-[data-validation-error]::before {
-	content: attr(data-validation-error);
-	color: red;
-	font-weight: bold;
-}
-label {
-	display: block;
-	padding: 1rem;
-}
-label span {
-	display: block;
-}
-</style>
-<form method="post">
-	<label>
-		<span>Your name</span>
-		<input name="name" required />	
-	</label>
-	<label>
-		<span>Credit Card number</span>
-		<input name="credit-card" pattern="\d{16}" required />
-	</label>
-	<label>
-		<span>Expiry month</span>
-		<input name="expiry-month" type="number" min="1" max="12" required />	
-	</label>
-	<label>
-		<span>Expiry year</span>
-		<input name="expiry-year" type="number" min="18" max="26" required />
-	</label>
-	<label>
-		<span>amount</span>
-		<input name="amount" type="number" value="100.50" readonly required />
-	</label>
-	<button name="do" value="buy">Buy the thing!</button>
-</form>
-```
+> [!NOTE]
+> In WebEngine, the current `HTMLDocument` and the request `Input` object are already part of the usual page-logic workflow, which makes DomValidation a natural fit.
 
 ```php
-use Gt\Dom\HTMLDocument;
-use Gt\DomValidation\Validator;
-use Gt\Input\Input;
-use Gt\DomValidation\ValidationException;
+use GT\Dom\HTMLDocument;
+use GT\DomValidation\ValidationException;
+use GT\DomValidation\Validator;
+use GT\Input\Input;
 
-function do_submit(HTMLDocument $document, Validator $validator, Input $input):void {
-// First, obtain a reference to the form we wish to validate.
+function do_submit(
+	HTMLDocument $document,
+	Input $input,
+):void {
 	$form = $document->querySelector("#example-form");
+	$validator = new Validator();
 
 	try {
-// Then "try" to validate the form with the submitted user input:
 		$validator->validate($form, $input);
 	}
 	catch(ValidationException) {
-// If there are any validation errors, we can iterate over them to display
-// to the page, and return early as to not action the user input.
 		foreach($validator->getLastErrorList() as $name => $message) {
-// Here we can add an attribute to the parent of the input, for displaying
-// the error message using CSS, for example.
-			$errorElement = $form->querySelector("[name=$name]");
-			$errorElement->parentNode->dataset->validationError = $message;
+			$field = $form->querySelector("[name='$name']");
+			$field?->parentElement?->dataset->validationError = $message;
 		}
-        
-// Return early so user input isn't used when there are validation errors. 
+
 		return;
 	}
 
-// Finally, if the input contains no validation errors, continue as usual.
+	// Continue with the valid submission.
 }
 ```
 
-*****
+## A practical habit
 
-Next, learn about [[extending custom rules]].
+Once validation fails, return early.
 
-[dom]: https://www.php.gt/dom
-[WebEngine]: https://www.php.gt/webengine
-[mdn-htmlformelement]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement
+That keeps the code simple and avoids accidentally continuing with invalid data.
+
+```php
+catch(ValidationException) {
+	// display errors...
+	return;
+}
+```
+
+---
+
+Once the basic flow is clear, continue with [[Working with input data]] to see how field names and submitted values are matched.

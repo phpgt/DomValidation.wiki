@@ -1,56 +1,129 @@
-Here's an example function that applies the default validation rules, leaving the exception handling empty for now.
+DomValidation deliberately does **not** prescribe one fixed way to render errors.
 
-The `Input` object represents any `iterable<string, string>` of user input, which is the type of data the `Validator` expects.
+Forms vary a lot between projects: sometimes the error belongs inside a `<label>`, sometimes after a `<fieldset>`, sometimes in a summary list at the top of the page.
 
-We also need an instance of the `HTMLDocument`, so we can obtain a reference to the current `<form>`, and to interact with the page to add the error messages.
+The library's job is to tell us:
+
+- which fields are invalid
+- what message should be shown
+
+Our job is to decide how that should appear in the document.
+
+## Reading the error list
+
+After catching a `ValidationException`, iterate over the validator's last error list:
 
 ```php
-function example(Input $input, Validator $validator, HTMLDocument $document):void {
-	$form = $document->forms[0];
-
-	try {
-		$validator->validate($form, $input);
-	}
-	catch(ValidationException $exception) {
-// ... we'll talk about the exception in detail below ...
+catch(ValidationException) {
+	foreach($validator->getLastErrorList() as $name => $message) {
+		// ...
 	}
 }
 ```
 
-The `ValidationException` will be thrown if any of the fields within the provided `<form>` have invalid data represented in the provided user input, and within the `catch` block, we can display appropriate messages next to the corresponding fields using the following code example:
+For each item:
+
+- `$name` is the field name
+- `$message` is the user-facing hint text
+
+## Pattern 1: add a data attribute and let CSS show the message
+
+This is often the lightest approach because it keeps the HTML structure intact.
 
 ```php
-foreach($validator->getLastErrorList() as $fieldName => $errorMessage) {
-// The $fieldName string corresponds to the `name` attribute of the input element,
-// and the $errorMessage string contains the hint message corresponding to the type of error.
-
-// We can get a reference of the invalid form element by searching by its name attribute:
-	$element = $form->querySelector("[name='$fieldName']");
-
-// Then we can output the error message somewhere appropriate:
-	$element->parentElement->dataset->invalidMessage = $errorMessage;
+catch(ValidationException) {
+	foreach($validator->getLastErrorList() as $name => $message) {
+		$field = $form->querySelector("[name='$name']");
+		$field?->parentElement?->dataset->validationError = $message;
+	}
 }
 ```
-
-The last line of the foreach loop sets the `data-invalid-message` attribute to the parent element of the invalid input. Typically this would be a `<label>` element, and outputting the error message can be done using the following CSS:
 
 ```css
-label[data-invalid-message]::before {
-	content: attr(data-invalid-message);
-	color: red;
+label[data-validation-error]::before {
+	content: attr(data-validation-error);
+	display: block;
+	color: crimson;
+	font-weight: bold;
+	margin-bottom: 0.25rem;
 }
 ```
 
-There are many ways the error message can be output to the page. Another method would be to create a new element and append it to the document in an appropriate location:
+This works well when each input sits neatly inside its own label or wrapper element.
+
+## Pattern 2: insert an element into the document
+
+If we would rather produce a real element, we can do that too:
 
 ```php
-// Create a new <span> element, add "error" to the class attribute, and set the
-// text content to the value of the matching error message:
-$errorMessageElement = $document->createElement("span");
-$errorMessageElement->classList->add("error");
-$errorMessageElement->textContent = $errorMessage;
-// Then insert the newly created error message span before the input element.
-$element->before($errorMessageElement);
+catch(ValidationException) {
+	foreach($validator->getLastErrorList() as $name => $message) {
+		$field = $form->querySelector("[name='$name']");
+		if(!$field) {
+			continue;
+		}
+
+		$error = $document->createElement("span");
+		$error->classList->add("error-message");
+		$error->textContent = $message;
+
+		$field->before($error);
+	}
+}
 ```
 
-The procedure of adding the error message to the page is completely up to you, as every application is different and forms take many different shapes.
+This gives us more freedom if we want icons, ARIA attributes, or a stricter layout structure.
+
+## Pattern 3: build a summary list as well as field-level messages
+
+Some forms benefit from both local messages and a top-level summary.
+
+```php
+$summary = $document->createElement("ul");
+$summary->classList->add("validation-summary");
+
+foreach($validator->getLastErrorList() as $name => $message) {
+	$item = $document->createElement("li");
+	$item->textContent = "$name: $message";
+	$summary->appendChild($item);
+}
+
+$form->prepend($summary);
+```
+
+This is especially useful for longer forms where the first invalid field may not be visible immediately.
+
+## When one field has more than one problem
+
+The `ErrorList` combines multiple messages for the same field into one string, separated by `; `.
+
+For example, a required password field with a minimum length might produce:
+
+```text
+This field is required; This field's value must contain at least 12 characters
+```
+
+That means we can treat each iteration item as the full message to show for that field.
+
+## Matching the right element
+
+The simplest lookup is:
+
+```php
+$field = $form->querySelector("[name='$name']");
+```
+
+That works well for normal inputs and selects. For checkbox groups, remember that the DOM element name may include `[]`, while the submitted input key may not. In practice, it is often easiest to attach the message to the surrounding fieldset or container for the group rather than to one checkbox in isolation.
+
+## Keep the user on the same path
+
+The best validation messages help the user continue without confusion:
+
+- put the message close to the field when possible
+- keep the wording plain and direct
+- avoid showing the same message in too many places
+- return early after adding the errors so invalid data is not processed
+
+---
+
+For the shape of the error data itself, continue with [[Understanding validation errors]].

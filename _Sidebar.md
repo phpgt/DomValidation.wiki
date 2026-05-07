@@ -1,6 +1,8 @@
-# Main functionality
-
++ [[Home]]
++ [[Quick start guide]]
 + [[Default validation rules]]
 + [[Enforcing validation on user input]]
-+ [[Extending custom rules]]
++ [[Working with input data]]
 + [[Displaying error messages]]
++ [[Understanding validation errors]]
++ [[Extending custom rules]]
