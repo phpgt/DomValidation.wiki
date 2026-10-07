@@ -127,3 +127,5 @@ The best validation messages help the user continue without confusion:
 ---
 
 For the shape of the error data itself, continue with [[Understanding validation errors]].
+
+To bring these messages back without refreshing the page, see [[Ajax validation]].

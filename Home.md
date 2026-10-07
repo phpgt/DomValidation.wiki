@@ -54,3 +54,5 @@ In that example, the validator reads the rules from the HTML itself. If the emai
 ---
 
 To see the simplest end-to-end flow first, start with the [[Quick start guide]].
+
+To check forms without refreshing the page, see [[Ajax validation]], including automatic background checks with PHP.GT/Flux.

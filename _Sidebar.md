@@ -4,5 +4,6 @@
 + [[Enforcing validation on user input]]
 + [[Working with input data]]
 + [[Displaying error messages]]
++ [[Ajax validation]]
 + [[Understanding validation errors]]
 + [[Extending custom rules]]
